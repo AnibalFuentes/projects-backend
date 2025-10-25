@@ -1,6 +1,5 @@
 from abc import ABC, abstractmethod
 from typing import Dict, Any, Optional
-from copy import deepcopy
 from datetime import datetime, timedelta
 from app.models.pydantic_models import ProjectCreate, TaskBase, ResourceBase, TimelineBase, BudgetBase
 
@@ -89,11 +88,6 @@ class CloneableProject(ProjectPrototype):
 # Inicializar plantillas predefinidas
 def initialize_templates():
     from app.patterns.builder import ProjectDirector
-    from app.patterns.abstract_factory import VideoProjectFactory
-    
-    # Fechas por defecto para las plantillas
-    default_start = datetime.now()
-    default_end = default_start + timedelta(days=30)
     
     # Plantilla de app móvil
     mobile_app_template = ProjectDirector.create_mobile_app_project("Plantilla App Móvil")
@@ -104,27 +98,7 @@ def initialize_templates():
     ProjectPrototypeRegistry.register_template("website_redesign", website_template)
     
     # Plantilla de video corporativo
-    video_factory = VideoProjectFactory()
-    video_template = ProjectCreate(
-        name="Plantilla Video Corporativo",
-        description="Producción de video corporativo estándar",
-        project_type="video",
-        tasks=[
-            video_factory.create_task("Pre-producción", "Guión y planificación", 40),
-            video_factory.create_task("Grabación", "Filmación en locación", 30),
-            video_factory.create_task("Edición", "Post-producción y efectos", 50)
-        ],
-        resources=[
-            video_factory.create_resource("Director", 100.0),
-            video_factory.create_resource("Camarógrafo", 80.0),
-            video_factory.create_resource("Editor", 70.0)
-        ],
-        timeline=video_factory.create_timeline(
-            start_date=default_start,
-            end_date=default_end
-        ),
-        budget=video_factory.create_budget(15000.0)
-    )
-    ProjectPrototypeRegistry.register_template("corporate_video", video_template)
+    corporate_video_template = ProjectDirector.create_corporate_video_project("Plantilla Video Corporativo")
+    ProjectPrototypeRegistry.register_template("corporate_video", corporate_video_template)
     
     print("✅ Plantillas inicializadas correctamente")

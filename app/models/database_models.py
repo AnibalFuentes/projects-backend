@@ -1,9 +1,18 @@
 from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean, Text, ForeignKey, Table, JSON
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
+from sqlalchemy import event
 from datetime import datetime
+import json
 
 Base = declarative_base()
+
+# JSON encoder personalizado que maneja datetime
+class DateTimeEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, datetime):
+            return obj.isoformat()
+        return super().default(obj)
 
 # Tabla de relación muchos a muchos para proyectos y recursos
 project_resources = Table(
@@ -78,3 +87,16 @@ class BudgetDB(Base):
     project_id = Column(Integer, ForeignKey("projects.id"), unique=True)
 
     project = relationship("ProjectDB", back_populates="budget")
+
+# Evento para asegurar que los datos JSON se serialicen correctamente
+@event.listens_for(TimelineDB, 'before_insert')
+@event.listens_for(TimelineDB, 'before_update')
+@event.listens_for(BudgetDB, 'before_insert')
+@event.listens_for(BudgetDB, 'before_update')
+def receive_before_insert(mapper, connection, target):
+    """Convierte automáticamente objetos datetime a strings en campos JSON"""
+    if hasattr(target, 'milestones') and target.milestones:
+        target.milestones = json.loads(json.dumps(target.milestones, cls=DateTimeEncoder))
+    
+    if hasattr(target, 'cost_breakdown') and target.cost_breakdown:
+        target.cost_breakdown = json.loads(json.dumps(target.cost_breakdown, cls=DateTimeEncoder))

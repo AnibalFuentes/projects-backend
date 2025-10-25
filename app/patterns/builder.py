@@ -41,14 +41,35 @@ class ProjectBuilder:
     
     def build(self) -> ProjectCreate:
         """Construye y retorna el proyecto completo"""
+        # Timeline por defecto si no se estableció
         if not self._timeline:
             self._timeline = self.factory.create_timeline()
         
+        # Budget por defecto si no se estableció - CALCULAR CORRECTAMENTE
         if not self._budget:
-            # Calcular budget basado en recursos
-            total_hours = sum(task.estimated_hours for task in self._tasks)
-            resource_costs = sum(resource.hourly_rate * total_hours * 0.1 for resource in self._resources)
-            total_amount = total_hours * 50 + resource_costs  # $50 hora base + recursos
+            # Calcular budget basado en tareas y recursos
+            total_task_hours = sum(task.estimated_hours for task in self._tasks)
+            avg_hourly_rate = 50.0  # Tarifa base por defecto
+            
+            # Si hay recursos, calcular tasa promedio
+            if self._resources:
+                avg_hourly_rate = sum(resource.hourly_rate for resource in self._resources) / len(self._resources)
+            
+            # Calcular monto total razonable
+            if total_task_hours > 0:
+                total_amount = total_task_hours * avg_hourly_rate
+            else:
+                # Si no hay tareas, usar un presupuesto base según el tipo de proyecto
+                base_budgets = {
+                    "design": 5000.0,
+                    "development": 15000.0,
+                    "video": 10000.0
+                }
+                total_amount = base_budgets.get(self.project_type, 10000.0)
+            
+            # Asegurar que sea mayor a 0
+            total_amount = max(total_amount, 1000.0)  # Mínimo $1000
+            
             self._budget = self.factory.create_budget(total_amount)
         
         return ProjectCreate(
@@ -102,4 +123,23 @@ class ProjectDirector:
                 .add_resource("Research Specialist", 45.0, "Investigación de mercado")
                 .set_timeline(start_date, end_date)
                 .set_budget(12000.0)
+                .build())
+    
+    @staticmethod
+    def create_corporate_video_project(name: str) -> ProjectCreate:
+        """Crea un proyecto de video corporativo preconfigurado"""
+        start_date = datetime.now()
+        end_date = start_date + timedelta(days=45)
+        
+        builder = ProjectBuilder(name, "video")
+        return (builder
+                .set_description(f"Producción de video corporativo: {name}")
+                .add_task("Pre-producción", "Guión y planificación", 40)
+                .add_task("Grabación", "Filmación en locación", 30)
+                .add_task("Edición", "Post-producción y efectos", 50)
+                .add_resource("Director", 100.0, "Dirección creativa")
+                .add_resource("Camarógrafo", 80.0, "Operador de cámara")
+                .add_resource("Editor", 70.0, "Edición y post-producción")
+                .set_timeline(start_date, end_date)
+                .set_budget(15000.0)
                 .build())

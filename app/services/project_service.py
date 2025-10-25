@@ -4,7 +4,7 @@ from app.repositories.project_repository import ProjectRepository
 from app.models.database_models import ProjectDB
 from app.models.pydantic_models import ProjectCreate, ProjectResponse, ProjectClone
 from app.patterns.builder import ProjectBuilder, ProjectDirector
-from app.patterns.prototype import ProjectPrototypeRegistry, CloneableProject
+from app.patterns.prototype import ProjectPrototypeRegistry  # Solo este import
 
 class ProjectService:
     def __init__(self, db: Session):
@@ -16,6 +16,18 @@ class ProjectService:
     def create_project_with_builder(self, name: str, project_type: str) -> ProjectDB:
         """Crea un proyecto usando el Builder pattern"""
         builder = ProjectBuilder(name, project_type)
+        
+        # Agregar configuración básica según el tipo de proyecto
+        if project_type == "design":
+            builder.add_task("Diseño inicial", "Conceptos y propuestas iniciales", 20)
+            builder.add_resource("Diseñador", 60.0, "Diseñador principal")
+        elif project_type == "development":
+            builder.add_task("Setup proyecto", "Configuración inicial del proyecto", 10)
+            builder.add_resource("Desarrollador", 70.0, "Desarrollador principal")
+        elif project_type == "video":
+            builder.add_task("Pre-producción", "Planificación y guión", 25)
+            builder.add_resource("Productor", 80.0, "Productor general")
+        
         project_data = builder.build()
         return self.repository.create_project(project_data)
     
@@ -25,6 +37,8 @@ class ProjectService:
             project_data = ProjectDirector.create_mobile_app_project(name)
         elif template_type == "website_redesign":
             project_data = ProjectDirector.create_website_redesign_project(name)
+        elif template_type == "corporate_video":
+            project_data = ProjectDirector.create_corporate_video_project(name)
         else:
             raise ValueError(f"Tipo de plantilla no soportado: {template_type}")
         
